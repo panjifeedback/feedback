@@ -1,0 +1,37 @@
+{
+  "id": "/feedback/",
+  "name": "Prakash Feedback",
+  "short_name": "Prakash",
+  "lang": "hi",
+  "start_url": "/feedback/",
+  "scope": "/feedback/",
+  "display": "standalone",
+  "background_color": "#e1f5fe",
+  "theme_color": "#e1f5fe",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
