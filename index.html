@@ -51,8 +51,8 @@ const SETTINGS = {
   .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .main { background: #0277a8; color: #fff; width: 100%; font-size: 19px; min-height: 54px; }
   button:disabled { opacity: .6; cursor: default; }
-  .or { text-align: center; font-weight: 700; margin: 0 0 14px; }
-  #rec { width: 100%; min-height: 54px; margin-top: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; }
+  .two > * { min-height: 64px; padding: 8px; text-align: center; line-height: 1.35; }
   .rec { background: #c62828; border-color: #c62828; color: #fff; }
   .rec.on { background: #7f1010; border-color: #7f1010; }
   :focus-visible, .btn:focus-within { outline: 3px solid #ffb300; outline-offset: 2px; }
@@ -96,21 +96,16 @@ const SETTINGS = {
       <textarea id="text" maxlength="5000"></textarea>
       <p class="err" id="textErr" role="alert"></p>
     </div>
-    <p class="or" data-t="or"></p>
-    <div class="card" id="voiceCard">
-      <p class="q" data-t="voiceQ"></p>
-      <p class="hint" data-t="voiceHint"></p>
-      <button type="button" id="rec" class="rec"></button>
-      <ul id="voices"></ul>
-      <p class="err" id="voiceErr" role="alert"></p>
-    </div>
     <div class="card">
       <p class="q" data-t="fileQ"></p>
       <p class="hint" data-t="fileHint"></p>
-      <div class="row">
+      <div class="row two">
         <label class="btn"><span data-t="pick"></span><input class="hide" id="file" type="file" accept="image/*,video/*,audio/*" multiple></label>
+        <button type="button" id="rec" class="rec"></button>
       </div>
       <ul id="list"></ul>
+      <ul id="voices"></ul>
+      <p class="err" id="voiceErr" role="alert"></p>
       <p class="err" id="fileErr" role="alert"></p>
     </div>
     <p class="err" id="formError" role="alert"></p>
@@ -134,15 +129,12 @@ const $ = id => document.getElementById(id);
 const MAX = 10 * 1024 * 1024;
 const T = {
   pinQ: ['अपना 6 अंकों का PIN डालिए', 'Enter your 6-digit PIN'],
-  textQ: ['अपनी बात लिखिए', 'Write your message'],
-  anyOne: ['लिखना या आवाज़, दोनों में से एक ज़रूरी है।', 'Writing or voice: one of the two is required.'],
-  or: ['या', 'OR'],
-  voiceQ: ['अपनी बात आवाज़ में भेजिए', 'Send your message by voice'],
-  voiceHint: ['बटन दबाकर बोलिए (3 मिनट तक)।', 'Press the button and speak (up to 3 minutes).'],
-  fileQ: ['फोटो / वीडियो लगाइए', 'Add a photo / video'],
-  fileHint: ['ज़रूरी नहीं है। आवाज़ मिलाकर अधिकतम 3 फ़ाइल, कुल 10 MB तक।', 'Optional. Up to 3 files including voice, 10 MB in total.'],
+  textQ: ['अपनी बात लिखिए (या कीबोर्ड का 🎤 माइक दबाकर बोलिए)', 'Write your message (or tap the 🎤 mic on your keyboard and speak)'],
+  anyOne: ['लिखना नहीं है तो नीचे अपनी आवाज़ रिकॉर्ड करके भेजिए।', 'If you do not want to write, record your voice below and send it.'],
+  fileQ: ['फोटो / वीडियो / आवाज़ लगाइए', 'Add a photo / video / voice'],
+  fileHint: ['अधिकतम 3 फ़ाइल, कुल 10 MB तक। आवाज़ 3 मिनट तक।', 'Up to 3 files, 10 MB in total. Voice up to 3 minutes.'],
   pick: ['फोटो / वीडियो चुनें', 'Choose photo / video'],
-  record: ['🎤 आवाज़ रिकॉर्ड करें', '🎤 Record voice'],
+  record: ['🎤 अपनी आवाज़ रिकॉर्ड करें', '🎤 Record your voice'],
   stop: ['⏹ रिकॉर्डिंग रोकें', '⏹ Stop recording'],
   remove: ['हटाएँ', 'Remove'],
   send: ['भेजें', 'Submit'],
@@ -159,7 +151,7 @@ const T = {
   badType: ['केवल फोटो, आवाज़ या वीडियो लगाएँ।', 'Only a photo, voice or video can be added.'],
   tooMany: ['अधिकतम 3 फ़ाइल लगा सकते हैं।', 'You can add up to 3 files.'],
   tooBig: ['फ़ाइल बहुत बड़ी है। कुल 10 MB तक ही भेज सकते हैं।', 'The file is too big. The limit is 10 MB in total.'],
-  noMic: ['माइक चालू नहीं हुआ। फ़ोन में माइक की अनुमति दीजिए।', 'The mic did not start. Please allow the mic on your phone.'],
+  noMic: ['माइक चालू नहीं हुआ। फ़ोन या ब्राउज़र में माइक की अनुमति दीजिए।', 'The mic did not start. Please allow the mic on your phone or browser.'],
   stopFirst: ['पहले आवाज़ की रिकॉर्डिंग रोकिए।', 'Please stop the voice recording first.'],
   net: ['इंटरनेट की समस्या है। आपकी बात मिटी नहीं है, कृपया फिर से "भेजें" दबाइए।', 'Internet problem. Your message is not lost, please press "Submit" again.'],
   // Code.gs se aane wale message
@@ -269,7 +261,7 @@ $('file').addEventListener('change', async () => {
   for (const f of picked) add(await shrink(f));
 });
 
-if (!window.MediaRecorder || !navigator.mediaDevices) $('rec').hidden = $('voiceCard').hidden = document.querySelector('.or').hidden = true;
+if (!window.MediaRecorder || !navigator.mediaDevices) $('rec').hidden = document.querySelector('[data-t=anyOne]').hidden = true;
 $('rec').addEventListener('click', async () => {
   if (recorder) { recorder.stop(); return; }
   say('voiceErr');
