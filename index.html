@@ -51,7 +51,10 @@ const SETTINGS = {
   .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .main { background: #0277a8; color: #fff; width: 100%; font-size: 19px; min-height: 54px; }
   button:disabled { opacity: .6; cursor: default; }
+  .or { text-align: center; font-weight: 700; margin: 0 0 14px; }
+  #rec { width: 100%; min-height: 54px; margin-top: 6px; }
   .rec { background: #c62828; border-color: #c62828; color: #fff; }
+  .rec.on { background: #7f1010; border-color: #7f1010; }
   :focus-visible, .btn:focus-within { outline: 3px solid #ffb300; outline-offset: 2px; }
   .hide { position: absolute; width: 1px; height: 1px; opacity: 0; }
   ul { list-style: none; padding: 0; margin: 0; }
@@ -88,16 +91,24 @@ const SETTINGS = {
       <p class="err" id="topicErr" role="alert"></p>
     </div>
     <div class="card">
-      <label class="q" for="text"><span data-t="textQ"></span> <b>*</b></label>
+      <label class="q" for="text"><span data-t="textQ"></span></label>
+      <p class="hint" data-t="anyOne" style="margin-bottom:10px"></p>
       <textarea id="text" maxlength="5000"></textarea>
       <p class="err" id="textErr" role="alert"></p>
+    </div>
+    <p class="or" data-t="or"></p>
+    <div class="card" id="voiceCard">
+      <p class="q" data-t="voiceQ"></p>
+      <p class="hint" data-t="voiceHint"></p>
+      <button type="button" id="rec" class="rec"></button>
+      <ul id="voices"></ul>
+      <p class="err" id="voiceErr" role="alert"></p>
     </div>
     <div class="card">
       <p class="q" data-t="fileQ"></p>
       <p class="hint" data-t="fileHint"></p>
       <div class="row">
         <label class="btn"><span data-t="pick"></span><input class="hide" id="file" type="file" accept="image/*,video/*,audio/*" multiple></label>
-        <button type="button" id="rec"></button>
       </div>
       <ul id="list"></ul>
       <p class="err" id="fileErr" role="alert"></p>
@@ -123,12 +134,16 @@ const $ = id => document.getElementById(id);
 const MAX = 10 * 1024 * 1024;
 const T = {
   pinQ: ['अपना 6 अंकों का PIN डालिए', 'Enter your 6-digit PIN'],
-  textQ: ['पूरी बात लिखिए (या कीबोर्ड का 🎤 माइक दबाकर बोलिए)', 'Write the full details (or tap the 🎤 mic on your keyboard and speak)'],
-  fileQ: ['फोटो / आवाज़ / वीडियो लगाइए', 'Add a photo / voice / video'],
-  fileHint: ['ज़रूरी नहीं है। अधिकतम 3 फ़ाइल, कुल 10 MB तक।', 'Optional. Up to 3 files, 10 MB in total.'],
+  textQ: ['अपनी बात लिखिए', 'Write your message'],
+  anyOne: ['लिखना या आवाज़, दोनों में से एक ज़रूरी है।', 'Writing or voice: one of the two is required.'],
+  or: ['या', 'OR'],
+  voiceQ: ['अपनी बात आवाज़ में भेजिए', 'Send your message by voice'],
+  voiceHint: ['बटन दबाकर बोलिए (3 मिनट तक)।', 'Press the button and speak (up to 3 minutes).'],
+  fileQ: ['फोटो / वीडियो लगाइए', 'Add a photo / video'],
+  fileHint: ['ज़रूरी नहीं है। आवाज़ मिलाकर अधिकतम 3 फ़ाइल, कुल 10 MB तक।', 'Optional. Up to 3 files including voice, 10 MB in total.'],
   pick: ['फोटो / वीडियो चुनें', 'Choose photo / video'],
-  record: ['आवाज़ रिकॉर्ड करें', 'Record voice'],
-  stop: ['रोकें', 'Stop'],
+  record: ['🎤 आवाज़ रिकॉर्ड करें', '🎤 Record voice'],
+  stop: ['⏹ रिकॉर्डिंग रोकें', '⏹ Stop recording'],
   remove: ['हटाएँ', 'Remove'],
   send: ['भेजें', 'Submit'],
   sending: ['भेज रहे हैं… कृपया रुकिए', 'Sending… please wait'],
@@ -140,7 +155,7 @@ const T = {
   pinGood: ['PIN सही है', 'PIN is correct'],
   needPin: ['कृपया 6 अंकों का PIN डालिए।', 'Please enter your 6-digit PIN.'],
   needSome: ['कृपया कम से कम एक चुनिए।', 'Please choose at least one.'],
-  needText: ['कृपया पूरी बात लिखिए।', 'Please write the full details.'],
+  needText: ['कृपया अपनी बात लिखिए या आवाज़ रिकॉर्ड कीजिए।', 'Please write your message or record your voice.'],
   badType: ['केवल फोटो, आवाज़ या वीडियो लगाएँ।', 'Only a photo, voice or video can be added.'],
   tooMany: ['अधिकतम 3 फ़ाइल लगा सकते हैं।', 'You can add up to 3 files.'],
   tooBig: ['फ़ाइल बहुत बड़ी है। कुल 10 MB तक ही भेज सकते हैं।', 'The file is too big. The limit is 10 MB in total.'],
@@ -170,7 +185,7 @@ function setLang(n) {
   document.querySelectorAll('[data-opt]').forEach(x => x.textContent = JSON.parse(x.dataset.opt)[lang]);
   document.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lang === String(n)));
   Object.keys(shown).forEach(k => say(k, shown[k]));
-  document.querySelectorAll('#list button').forEach(x => x.textContent = tr('remove'));
+  document.querySelectorAll('#list button, #voices button').forEach(x => x.textContent = tr('remove'));
   recLabel(); sendLabel();
 }
 function recLabel() { $('rec').textContent = recorder ? tr('stop') + ' (' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ')' : tr('record'); }
@@ -231,21 +246,22 @@ function shrink(file) { // bade photo ko chhota karta hai
 }
 
 function add(f) {
-  say('fileErr');
-  if (!/^(image|audio|video)\//.test(f.type)) return say('fileErr', T.badType);
-  if (files.length >= 3) return say('fileErr', T.tooMany);
-  if (files.reduce((s, x) => s + x.size, f.size) > MAX) return say('fileErr', T.tooBig);
+  const box = f.voice ? 'voiceErr' : 'fileErr';
+  say(box); if (f.voice) say('textErr');
+  if (!/^(image|audio|video)\//.test(f.type)) return say(box, T.badType);
+  if (files.length >= 3) return say(box, T.tooMany);
+  if (files.reduce((s, x) => s + x.size, f.size) > MAX) return say(box, T.tooBig);
   files.push(f); show();
 }
 function show() {
-  $('list').textContent = '';
+  $('list').textContent = $('voices').textContent = '';
   files.forEach((f, n) => {
     const li = document.createElement('li'), s = document.createElement('span');
     if (f.voice) { const a = document.createElement('audio'); a.controls = true; a.src = f.voice; s.append(a); }
     else s.textContent = f.name + ' (' + Math.max(.1, f.size / 1048576).toFixed(1) + ' MB)';
     const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('remove');
     b.onclick = () => { if (!sending) { files.splice(n, 1); show(); } };
-    li.append(s, b); $('list').append(li);
+    li.append(s, b); $(f.voice ? 'voices' : 'list').append(li);
   });
 }
 $('file').addEventListener('change', async () => {
@@ -253,11 +269,11 @@ $('file').addEventListener('change', async () => {
   for (const f of picked) add(await shrink(f));
 });
 
-if (!window.MediaRecorder || !navigator.mediaDevices) $('rec').hidden = true;
+if (!window.MediaRecorder || !navigator.mediaDevices) $('rec').hidden = $('voiceCard').hidden = document.querySelector('.or').hidden = true;
 $('rec').addEventListener('click', async () => {
   if (recorder) { recorder.stop(); return; }
-  say('fileErr');
-  if (files.length >= 3) return say('fileErr', T.tooMany);
+  say('voiceErr');
+  if (files.length >= 3) return say('voiceErr', T.tooMany);
   $('rec').disabled = true;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -265,15 +281,15 @@ $('rec').addEventListener('click', async () => {
     r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
     r.onstop = () => {
       clearInterval(timer); recorder = null; stream.getTracks().forEach(t => t.stop());
-      $('rec').className = ''; recLabel();
+      $('rec').className = 'rec'; recLabel();
       const type = (r.mimeType || 'audio/webm').split(';')[0];
       const f = new File(parts, 'Voice', { type });
       if (f.size) { f.voice = URL.createObjectURL(f); add(f); }
     };
     r.start(); recorder = r;
-    seconds = 0; $('rec').className = 'rec'; recLabel();
+    seconds = 0; $('rec').className = 'rec on'; recLabel();
     timer = setInterval(() => { seconds++; recLabel(); if (seconds >= 180 && recorder) recorder.stop(); }, 1000);
-  } catch (e) { say('fileErr', T.noMic); }
+  } catch (e) { say('voiceErr', T.noMic); }
   $('rec').disabled = false;
 });
 
@@ -296,12 +312,12 @@ $('form').addEventListener('submit', async e => {
   const need = (ok, err, msg, el) => { if (!ok) { say(err, msg); bad.push(el); } };
   need(/^\d{6}$/.test($('pin').value), 'pinErr', T.needPin, $('pin'));
   need(topics.length, 'topicErr', T.needSome, document.querySelector('[name=topic]'));
-  need(text, 'textErr', T.needText, $('text'));
+  need(text || files.some(f => f.voice), 'textErr', T.needText, $('text'));
   if (bad.length) return bad[0].focus();
 
   sending = true; $('send').disabled = true; sendLabel();
   try {
-    const r = await post({ action: 'save', id, pin: $('pin').value, topics, text, files: await Promise.all(files.map(read)) });
+    const r = await post({ action: 'save', id, pin: $('pin').value, topics, text: text || '(Voice message)', files: await Promise.all(files.map(read)) });
     if (r.ok) { $('form').hidden = true; $('done').hidden = false; $('done').focus(); scrollTo(0, 0); }
     else if (r.field === 'pin') { say('pinOk'); say('pinErr', server(r.message)); $('pin').focus(); }
     else say('formError', server(r.message));
